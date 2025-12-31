@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MiniGram</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+    font-family:'Poppins',sans-serif;
+    min-height:100vh;
+    position:relative;
+}
+
+/* BACKGROUND IMAGE */
+body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:url("https://images.unsplash.com/photo-1529156069898-49953e39b3ac") center/cover no-repeat;
+    filter:blur(6px);
+    z-index:-2;
+}
+body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:rgba(250,250,250,0.75);
+    z-index:-1;
+}
+
+/* HEADER */
+header{
+    background:white;
+    padding:15px 25px;
+    border-bottom:1px solid #ddd;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+header h1{font-size:22px}
+
+.user-info{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+.user-info img{
+    width:35px;
+    border-radius:50%;
+}
+.user-info button{
+    background:#ff4d4d;
+    color:white;
+    border:none;
+    padding:6px 12px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* AUTH BOX */
+.auth-box{
+    background:white;
+    max-width:360px;
+    margin:90px auto;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 10px 25px rgba(0,0,0,.15);
+    text-align:center;
+}
+.auth-box h2{margin-bottom:15px}
+.auth-box input,.auth-box button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+}
+.auth-box button{
+    background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);
+    color:white;
+    border:none;
+    font-weight:600;
+    cursor:pointer;
+    border-radius:6px;
+}
+
+.auth-box .link{
+    margin-top:10px;
+    font-size:13px;
+    color:#555;
+    cursor:pointer;
+}
+
+/* CREATE POST */
+.create-post{
+    background:white;
+    max-width:420px;
+    margin:20px auto;
+    padding:15px;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+.create-post input,.create-post textarea,.create-post button{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+}
+.create-post button{
+    background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);
+    color:white;
+    border:none;
+    font-weight:600;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* FEED */
+.feed{max-width:420px;margin:20px auto}
+.post{
+    background:white;
+    border-radius:12px;
+    margin-bottom:20px;
+    overflow:hidden;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+.post-header{padding:10px;font-weight:600}
+.post img,.post video{width:100%}
+.post-content{padding:10px}
+.like-btn{border:none;background:none;font-size:18px;cursor:pointer}
+.likes{font-weight:600}
+.caption{font-size:14px}
+
+/* HIDE */
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hidden" id="header">
+    <h1>MiniGram</h1>
+    <div class="user-info">
+        <img src="https://via.placeholder.com/35">
+        <span id="usernameText"></span>
+        <button onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<!-- REGISTER -->
+<div class="auth-box" id="registerBox">
+    <h2>Register</h2>
+    <input id="regUsername" placeholder="Username">
+    <input type="password" id="regPassword" placeholder="Password">
+    <button onclick="register()">Register</button>
+</div>
+
+<!-- LOGIN -->
+<div class="auth-box hidden" id="loginBox">
+    <h2>Sign In</h2>
+    <input id="loginUsername" placeholder="Username">
+    <input type="password" id="loginPassword" placeholder="Password">
+    <button onclick="login()">Sign In</button>
+    <div class="link" onclick="showReset()">Forgot Password?</div>
+</div>
+
+<!-- RESET PASSWORD -->
+<div class="auth-box hidden" id="resetBox">
+    <h2>Reset Password</h2>
+    <input id="resetUsername" placeholder="Username">
+    <input type="password" id="newPassword" placeholder="New Password">
+    <button onclick="resetPassword()">Reset</button>
+</div>
+
+<!-- CREATE POST -->
+<div class="create-post hidden" id="createPost">
+    <input type="file" id="mediaInput" accept="image/*,video/*">
+    <textarea id="captionInput" placeholder="Write a caption..."></textarea>
+    <button onclick="createPost()">Post</button>
+</div>
+
+<!-- FEED -->
+<div class="feed" id="feed"></div>
+
+<script>
+const headerEl=document.getElementById("header");
+const registerBox=document.getElementById("registerBox");
+const loginBox=document.getElementById("loginBox");
+const resetBox=document.getElementById("resetBox");
+const createPostBox=document.getElementById("createPost");
+const usernameText=document.getElementById("usernameText");
+
+if(localStorage.getItem("user")) showApp(localStorage.getItem("user"));
+
+function register(){
+    const u=regUsername.value,p=regPassword.value;
+    if(!u||!p) return alert("Fill all fields");
+    localStorage.setItem("account",JSON.stringify({u,p}));
+    registerBox.classList.add("hidden");
+    loginBox.classList.remove("hidden");
+}
+
+function login(){
+    const saved=JSON.parse(localStorage.getItem("account"));
+    if(saved && loginUsername.value===saved.u && loginPassword.value===saved.p){
+        localStorage.setItem("user",saved.u);
+        showApp(saved.u);
+    }else alert("Invalid credentials");
+}
+
+function showReset(){
+    loginBox.classList.add("hidden");
+    resetBox.classList.remove("hidden");
+}
+
+function resetPassword(){
+    const saved=JSON.parse(localStorage.getItem("account"));
+    if(saved && resetUsername.value===saved.u){
+        saved.p=newPassword.value;
+        localStorage.setItem("account",JSON.stringify(saved));
+        alert("Password updated!");
+        resetBox.classList.add("hidden");
+        loginBox.classList.remove("hidden");
+    }else alert("User not found");
+}
+
+function showApp(user){
+    registerBox.classList.add("hidden");
+    loginBox.classList.add("hidden");
+    resetBox.classList.add("hidden");
+    headerEl.classList.remove("hidden");
+    createPostBox.classList.remove("hidden");
+    usernameText.innerText=user;
+}
+
+function logout(){
+    localStorage.removeItem("user");
+    location.reload();
+}
+
+function createPost(){
+    const file=mediaInput.files[0];
+    if(!file) return alert("Select media");
+
+    const post=document.createElement("div");
+    post.className="post";
+
+    const h=document.createElement("div");
+    h.className="post-header";
+    h.innerText=localStorage.getItem("user");
+
+    let media=file.type.startsWith("image")?document.createElement("img"):document.createElement("video");
+    if(media.tagName==="VIDEO") media.controls=true;
+    media.src=URL.createObjectURL(file);
+
+    let likes=0;
+    const content=document.createElement("div");
+    content.className="post-content";
+
+    const btn=document.createElement("button");
+    btn.className="like-btn";
+    btn.innerText="🤍";
+
+    const likeText=document.createElement("div");
+    likeText.className="likes";
+    likeText.innerText="0 likes";
+
+    btn.onclick=()=>{likes++;btn.innerText="❤️";likeText.innerText=likes+" likes";};
+
+    const cap=document.createElement("div");
+    cap.className="caption";
+    cap.innerHTML=`<strong>${localStorage.getItem("user")}</strong> ${captionInput.value}`;
+
+    content.append(btn,likeText,cap);
+    post.append(h,media,content);
+    feed.prepend(post);
+
+    mediaInput.value="";captionInput.value="";
+}
+</script>
+
+</body>
+</html>
